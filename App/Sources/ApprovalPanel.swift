@@ -26,6 +26,8 @@ final class ApprovalPanel {
         var note: String?
         /// Preselected hours of the "remember" dropdown; 0 hides it.
         var rememberHours: Int = 0
+        /// What "Allow for …" covers, when that is wider than what the card describes.
+        var coverage: String?
 
         /// The dropdown's initial choice; 0 (once) when nothing may be remembered.
         var initialHours: Int { alwaysAsk ? 0 : ApprovalDuration.hours(stored: rememberHours) }
@@ -238,6 +240,9 @@ private struct ApprovalView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                if let coverage = request.coverage, auth.hours > 0 {
+                    Label(coverage, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                }
             }
 
             HStack(spacing: 6) {
