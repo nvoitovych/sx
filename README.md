@@ -97,7 +97,7 @@ Under an agent, sx:
 
 - refuses commands that only print the environment or run inline code: `env`, `printenv`, `sh -c`, `python -c`, `node -e`, …;
 - never turns masking off (`--no-mask` is human-only);
-- shows an approval card — who asks, which command, which project, which secrets — before releasing anything. Touch ID, then remembered for that exact command for as long as the card's dropdown says: once, 8, 12 or 24 hours (24 preselected, changeable in Settings). Secrets tagged `prod` ask every time.
+- shows an approval card — who asks, which command, which project, which secrets — before releasing anything. Touch ID, then remembered for that exact command for as long as the card's dropdown says: once, 8, 12 or 24 hours (24 preselected, changeable in Settings). For an SSH key, "Allow for" covers any server and any signing by the same caller. Secrets tagged `prod` ask every time.
 
 A project can pre-approve what agents may run with `.sx.toml`:
 
