@@ -33,7 +33,7 @@ SSH
   sx ssh setup [--write]            point ssh at the sx agent (prints, or appends to ~/.ssh/config)
 Approvals (when Touch ID is out of reach, e.g. working on this Mac from a phone)
   sx pending [--json]               requests waiting for approval: id, what, who asks (process chain)
-  sx approve ID… | --all [--for 8h [--any-host]]
+  sx approve ID… | --all [--for 24h [--any-host]]
                                     approve with your macOS login password typed in this terminal;
                                     --for also allows the same kind of request (SSH: key + server) for a while
   sx grants [--json]                remembered approvals;  sx revoke ID… | --all  removes them

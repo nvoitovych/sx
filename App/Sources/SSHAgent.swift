@@ -135,7 +135,8 @@ final class SSHAgent {
             let card = ApprovalPanel.Request(title: "wants to sign in with an SSH key", who: who, isAgent: agent != nil,
                                              command: ancestry.joined(separator: " ← "),
                                              project: nil, secrets: [k.name], alwaysAsk: prod, isProduction: prod,
-                                             note: what)
+                                             note: what,
+                                             coverage: "Allow for … covers this key for any server and any signing, not only this one.")
             let actor = agent ?? "human"
             let wideKey = Approver.shared.key(cwd: "ssh", argv: [actor], names: [k.name])
             let classKey = Approver.shared.key(cwd: "ssh", argv: [actor, "class=" + scope], names: [k.name])

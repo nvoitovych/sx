@@ -97,7 +97,7 @@ Under an agent, sx:
 
 - refuses commands that only print the environment or run inline code: `env`, `printenv`, `sh -c`, `python -c`, `node -e`, …;
 - never turns masking off (`--no-mask` is human-only);
-- shows an approval card — who asks, which command, which project, which secrets — before releasing anything. Touch ID, then remembered for that exact command for 8 hours (configurable). Secrets tagged `prod` ask every time.
+- shows an approval card — who asks, which command, which project, which secrets — before releasing anything. Touch ID, then remembered for that exact command for as long as the card's dropdown says: once, 8, 12 or 24 hours (24 preselected, changeable in Settings). For an SSH key, "Allow for" covers any server and any signing by the same caller. Secrets tagged `prod` ask every time.
 
 A project can pre-approve what agents may run with `.sx.toml`:
 
@@ -148,7 +148,7 @@ macOS login password for nv:
 ✓ #7 approved — its next try passes; the same kind of request passes until 21:06
 ```
 
-- `sx approve ID…` or `--all` approves once; a request that already timed out passes on its next try (within 15 min). `--for 8h` (at most 24 h) also remembers the same kind of request:
+- `sx approve ID…` or `--all` approves once; a request that already timed out passes on its next try (within 15 min). `--for 8h`, `12h` or `24h` (at most 24 h) also remembers the same kind of request:
   - SSH login: this key **for that server only**, identified by the host key the server proves to the agent (`session-bind@openssh.com`, sent by OpenSSH 8.9+). The name the caller typed (`batman`) is shown but never trusted: anyone can repoint it in `~/.ssh/config`. Compare the host key fingerprint with the one you know.
   - `ssh-keygen -Y sign` (e.g. git commit signing): this key for that namespace (`git`) — for the whole time, the agent can sign any commit or tag with it.
   - `sx run`: this command line in this project with these secrets (what the command does can still change, e.g. `package.json` scripts).

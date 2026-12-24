@@ -784,7 +784,7 @@ struct CommandRow: View {
 // MARK: - Settings
 
 struct SettingsView: View {
-    @AppStorage("approvalHours") private var approvalHours = 8
+    @AppStorage("approvalHours") private var approvalHours = ApprovalDuration.defaultHours
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -795,9 +795,10 @@ struct SettingsView: View {
                     Text("Ask every time").tag(0)
                     Text("1 hour").tag(1)
                     Text("8 hours").tag(8)
+                    Text("12 hours").tag(12)
                     Text("24 hours").tag(24)
                 }
-                .onChange(of: approvalHours) { _, h in Approver.shared.ttl = TimeInterval(h) * 3600 }
+                .onChange(of: approvalHours) { _, h in Approver.shared.rememberHours = ApprovalDuration.hours(stored: h) }
                 Button("Revoke all approvals now") { Approver.shared.revokeAll() }
                 Text("Secrets tagged `prod` ask every time regardless.").font(.caption).foregroundStyle(.secondary)
             }

@@ -24,13 +24,19 @@ final class ApprovalPanel {
         var expires: Date?
         /// One plain sentence of context, e.g. where the keys go.
         var note: String?
-        /// Hours a "remember" answer lasts; 0 hides that option.
+        /// Preselected hours of the "remember" dropdown; 0 hides it.
         var rememberHours: Int = 0
+        /// What "Allow for …" covers, when that is wider than what the card describes.
+        var coverage: String?
+
+        /// The dropdown's initial choice; 0 (once) when nothing may be remembered.
+        var initialHours: Int { alwaysAsk ? 0 : ApprovalDuration.hours(stored: rememberHours) }
     }
 
     enum Outcome {
         case denied
-        case approved(remember: Bool)
+        /// `hours` to remember the answer for; 0 approves once.
+        case approved(hours: Int)
         case failed(String)
     }
 
@@ -67,7 +73,7 @@ final class ApprovalPanel {
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
 
-        let auth = CardAuth(reason: reason, interactive: true)
+        let auth = CardAuth(reason: reason, interactive: true, hours: request.initialHours)
         var answered = false
         auth.finish = { outcome in
             guard !answered else { return }
@@ -106,7 +112,7 @@ final class ApprovalWindow: NSPanel {
 extension ApprovalPanel {
     /// The card as a plain view (for screenshots).
     static func preview(_ request: Request) -> some View {
-        ApprovalView(request: request, auth: CardAuth(reason: "", interactive: false))
+        ApprovalView(request: request, auth: CardAuth(reason: "", interactive: false, hours: request.initialHours))
             .background(.background)
     }
 }
@@ -119,11 +125,12 @@ final class CardAuth: ObservableObject {
     let interactive: Bool
     let context = LAContext()
     var finish: (ApprovalPanel.Outcome) -> Void = { _ in }
-    @Published var remember = false
+    @Published var hours: Int
     @Published var biometricsReady = false
     @Published var hint: String?
 
-    init(reason: String, interactive: Bool) {
+    init(reason: String, interactive: Bool, hours: Int) {
+        self.hours = hours
         self.reason = reason
         self.interactive = interactive
         var error: NSError?
@@ -134,7 +141,7 @@ final class CardAuth: ObservableObject {
         guard interactive, biometricsReady else { return }
         context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { ok, err in
             DispatchQueue.main.async {
-                if ok { return self.finish(.approved(remember: self.remember)) }
+                if ok { return self.finish(.approved(hours: self.hours)) }
                 switch (err as? LAError)?.code {
                 case .userFallback?:
                     self.usePassword()
@@ -156,7 +163,7 @@ final class CardAuth: ObservableObject {
         NSApp.activate()
         ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, err in
             DispatchQueue.main.async {
-                if ok { self.finish(.approved(remember: self.remember)) }
+                if ok { self.finish(.approved(hours: self.hours)) }
                 else { self.finish(.failed((err as NSError?).map { "\($0.localizedDescription) (\($0.code))" } ?? "denied")) }
             }
         }
@@ -225,11 +232,17 @@ private struct ApprovalView: View {
             .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
 
             if request.rememberHours > 0 && !request.alwaysAsk {
-                Picker("", selection: $auth.remember) {
-                    Text("Allow once").tag(false)
-                    Text("Allow for \(request.rememberHours) h").tag(true)
+                Picker("Approval", selection: $auth.hours) {
+                    Text("Allow once").tag(0)
+                    Divider()
+                    ForEach(ApprovalDuration.options(preferred: request.rememberHours), id: \.self) { h in
+                        Text("Allow for \(h) h").tag(h)
+                    }
                 }
-                .pickerStyle(.segmented).labelsHidden()
+                .pickerStyle(.menu)
+                if let coverage = request.coverage, auth.hours > 0 {
+                    Label(coverage, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                }
             }
 
             HStack(spacing: 6) {

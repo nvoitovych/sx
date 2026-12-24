@@ -69,7 +69,7 @@ enum Snapshot {
             let card = ApprovalPanel.Request(title: "wants to use 2 keys", who: "Claude Code", isAgent: true, command: "npm run deploy",
                                              project: "~/code/myapp", secrets: ["myapp/STRIPE_KEY", "cloudflare/API_TOKEN"], alwaysAsk: false,
                                              expires: Date().addingTimeInterval(118),
-                                             note: "Keys go to this command only. Its output is masked.", rememberHours: 8)
+                                             note: "Keys go to this command only. Its output is masked.", rememberHours: ApprovalDuration.defaultHours)
             render(Framed { ApprovalPanel.preview(card).clipShape(RoundedRectangle(cornerRadius: 14)) }, size: nil, titled: false,
                    to: "\(dir)/approval-\(suffix).png")
         }
