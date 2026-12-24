@@ -5,12 +5,11 @@ import LocalAuthentication
 import SxCore
 
 /// Human-in-the-loop gate. The first use of a (project, command, secret set) asks for Touch ID
-/// (or the login password); the approval is remembered for `ttl`. `prod` secrets ask every time.
+/// (or the login password); the approval is remembered for as long as the card's dropdown says. `prod` secrets ask every time.
 final class Approver {
     static let shared = Approver()
 
-    var ttl: TimeInterval = TimeInterval(UserDefaults.standard.object(forKey: "approvalHours") as? Int ?? 8) * 3600
-    var rememberHours: Int { Int(ttl / 3600) }
+    var rememberHours = ApprovalDuration.hours(stored: UserDefaults.standard.object(forKey: "approvalHours") as? Int)
 
     /// What a remembered approval covers, for the UI.
     struct Grant: Identifiable {
@@ -36,11 +35,12 @@ final class Approver {
         return table.take(key)
     }
 
-    /// "Allow for N h" on the card (Touch ID).
-    func remember(_ key: String, card: ApprovalPanel.Request) {
-        guard ttl > 0 else { return }
+    /// "Allow for N h" on the card (Touch ID). Never longer than 24 h.
+    func remember(_ key: String, card: ApprovalPanel.Request, hours: Int) {
+        let hours = ApprovalDuration.hours(stored: hours)
+        guard hours > 0 else { return }
         remember(key, info: GrantInfo(who: card.who, scope: card.command ?? "", names: card.secrets,
-                                      until: Date().addingTimeInterval(ttl), via: "card"))
+                                      until: Date().addingTimeInterval(TimeInterval(hours) * 3600), via: "card"))
     }
 
     /// Approvals from `sx approve`: timed (`uses == nil`) or single-use.
@@ -94,11 +94,11 @@ final class Approver {
         authorize(request, reason: reason, offerRemember: false).error
     }
 
-    /// Like `authenticate`, and reports whether the user chose a timed ("remember") approval.
+    /// Like `authenticate`, and reports for how many hours the user chose to remember it (0: once).
     /// `external` reports an answer given elsewhere (`sx approve` in a terminal); the card then closes.
     func authorize(_ request: ApprovalPanel.Request, reason: String, offerRemember: Bool,
                    isCancelled: @escaping () -> Bool = { false },
-                   external: @escaping () -> ApprovalPanel.Outcome? = { nil }) -> (error: String?, remember: Bool) {
+                   external: @escaping () -> ApprovalPanel.Outcome? = { nil }) -> (error: String?, hours: Int) {
         /// Written on the main thread, read after the semaphore; a class so late answers never touch freed memory.
         final class Box { var outcome: ApprovalPanel.Outcome? }
         let box = Box()
@@ -123,18 +123,18 @@ final class Approver {
             let cancelled = isCancelled()
             if cancelled || Date() >= deadline {
                 DispatchQueue.main.async { ApprovalPanel.dismiss(id: cardID) }
-                return (cancelled ? "the requesting program exited" : "timed out waiting for approval", false)
+                return (cancelled ? "the requesting program exited" : "timed out waiting for approval", 0)
             }
         }
         return Self.result(box.outcome)
     }
 
-    private static func result(_ outcome: ApprovalPanel.Outcome?) -> (error: String?, remember: Bool) {
+    private static func result(_ outcome: ApprovalPanel.Outcome?) -> (error: String?, hours: Int) {
         switch outcome {
-        case let .approved(remember)?: return (nil, remember)
-        case .denied?: return ("denied by user", false)
-        case let .failed(why)?: return (why, false)
-        case nil: return ("no answer", false)
+        case let .approved(hours)?: return (nil, hours)
+        case .denied?: return ("denied by user", 0)
+        case let .failed(why)?: return (why, 0)
+        case nil: return ("no answer", 0)
         }
     }
 }

@@ -20,7 +20,10 @@ enum ApprovalCommands {
         if let first = open.first {
             print("")
             print("approve:  sx approve \(open.map { String($0.id) }.joined(separator: " "))\(open.count > 1 ? "   (or one: sx approve \(first.id))" : "")")
-            if first.canGrant { print("for 8 h:  sx approve \(first.id) --for 8h") }
+            if first.canGrant {
+                let h = ApprovalDuration.defaultHours
+                print("for \(h) h: sx approve \(first.id) --for \(h)h   (or 8h, 12h)")
+            }
         }
         return 0
     }

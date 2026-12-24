@@ -278,7 +278,7 @@ final class Broker {
                 }
                 PendingRegistry.shared.setDeadline(id, Date().addingTimeInterval(Approver.answerTimeout))
                 let result = Approver.shared.authorize(card, reason: reasonText, offerRemember: key != nil, isCancelled: cancelled,
-                                                       external: { PendingRegistry.shared.approvedInTerminal(id) ? .approved(remember: false) : nil })
+                                                       external: { PendingRegistry.shared.approvedInTerminal(id) ? .approved(hours: 0) : nil })
                 if let why = result.error {
                     if PendingRegistry.shared.approvedInTerminal(id), !cancelled() {
                         endState = PendingInfo.State.approved // approved in a terminal as the card timed out
@@ -288,7 +288,7 @@ final class Broker {
                     return why
                 }
                 endState = PendingInfo.State.approved
-                if let key, result.remember { Approver.shared.remember(key, card: card) }
+                if let key { Approver.shared.remember(key, card: card, hours: result.hours) }
                 return nil
             }
             usleep(250_000)
